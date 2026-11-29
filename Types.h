@@ -294,12 +294,40 @@ struct SlideTransition_ScreenShake{
     int frequency = 80;
 };
 
+struct AnimationBasics{
+    int target = -1;
+    bool needsPress = true;
+    int delayms = 0;
+};
+
+struct ColorChange{
+    AnimationBasics basics;
+    Color newColor;
+};
+
+struct PositionChange{
+    AnimationBasics basics;
+    Vector2 newPos = {};
+};
+
+struct ScreenShakeVars{
+    Vector2 originalIntensity{0, 0};
+
+    float frequency = 0; // determines how many times the shake ossolates in a given period of time
+
+    float timer = 0;
+    float duration = 0;
+};
+
 using FileElement = variant<RectElement, ImageElement, TextElement>; 
 using SlideTransition = variant<SlideTransition_InterpolateBgColor, SlideTransition_ScreenShake>;
+using ObjectAnimation = variant<ColorChange, PositionChange>;
 
 struct Slide{
-    vector<FileElement> fileElements;
-    vector<SlideTransition> slideTransitions;
+    vector<FileElement> fileElements = {};
+    vector<SlideTransition> slideTransitions = {};
+    vector<ObjectAnimation> objectAnimations = {};
+    int latestAnimInQueue = 0;
     Color bgColor;
 };
 

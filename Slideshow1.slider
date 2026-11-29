@@ -14,6 +14,16 @@
                     "speed" : 2
                 }
             ],
+            "objectAnimations" : [
+                {
+                    "target" : 3,
+                    "type" : "ColorChange",
+                    "needsPress" : true,
+                    "delayms" : 0,
+
+                    "newColor" : [0, 0, 255, 255]
+                }
+            ],
             "elements": [
                 {
                     "id" : 1,
@@ -60,6 +70,16 @@
                     "intensity" : 5,
                     "duration" : 0.3,
                     "frequency" : 80
+                }
+            ],
+            "objectAnimations" : [
+                {
+                    "target" : 5,
+                    "type" : "ColorChange",
+                    "needsPress" : false,
+                    "delayms" : 100,
+
+                    "newColor" : [0, 0, 255, 255]
                 }
             ],
             "elements": [

@@ -49,19 +49,21 @@ void HandleUIElements(RenderVars renderVars, vector<UIElement> &UIElements, Inpu
                                     if(option.func == ButtonFunc::InsertRect){
                                         vars.slideshow[vars.pageIndex].fileElements.push_back({
                                             RectElement{
-                                                ElementBasics{
-                                                    10, // temporary, will need to be real ID
-                                                    inputState.mousePos,
-                                                    Size2D{
+                                                .basics = ElementBasics{
+                                                    .id = 10, // temporary, will need to be real ID
+                                                    .pos = Vector2{
+                                                        400, 400
+                                                    },
+                                                    .size = Size2D{
                                                         200, 
                                                         200
                                                     },
-                                                    Color{
+                                                    .color = Color{
                                                         255, 255, 255, 255
                                                     }
                                                 },
-                                                ElementEditorState{},
-                                                0
+                                                .editorState = ElementEditorState{},
+                                                .roundness = 0
                                             }
                                         });
                                     }

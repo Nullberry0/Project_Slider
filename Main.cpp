@@ -14,6 +14,7 @@
 #include "UI.h"
 #include "Menu.h"
 #include "Renderer.h"
+#include "SlideAnimations.h"
 
 using std::cout;
 using std::cerr;
@@ -43,14 +44,9 @@ bool InitializeRenderer(SDL_Renderer*& renderer, SDL_Window* window);
 void InitializeUIButtons(vector<UIElement> &UIElements);
 void InitializeSlideshow(vector<Slide> &slideshow, json jsonFile, int pageCount);
 
-void StartTransitions(const vector<Slide> slideshow, Color &currentBgColor, Color &targetBgColor, float &bgColorInterpolateSpeed, float &screenShakeTimer, Vector2 &additionalViewportOffset, float &screenShakeDuration, 
-   Vector2 &originalScreenShakeIntensity, float &screenShakeFrequency, int pageIndex);
-
 void UpdateRenderVars(RenderVars &renderVars, const Vector2 editingViewportOffset, const MenuState menuState, Vector2 &additionalViewportOffset, float editingViewportSizeModificationPx ,SDL_Window* root);
 
 Size2D GetCanvasSize(const json memoryJson);
-
-std::mt19937 generator(std::random_device{}()); // Initialize random seed gen
 
 
 
@@ -100,12 +96,7 @@ std::mt19937 generator(std::random_device{}()); // Initialize random seed gen
     Vector2 additionalViewportOffset{0, 0}; // This is for screen shake effects, is in percentage for consistancy across window sizes
     float editingViewportSizeModificationPx = -200;
 
-    Vector2 originalScreenShakeIntensity{0, 0};
-
-    float screenShakeFrequency = 0; // determines how many times the shake ossolates in a given period of time
-
-    float screenShakeTimer = 0;
-    float screenShakeDuration = 0;
+    ScreenShakeVars screenShakeVars;
 
     int pageCount = GetPageCount(memoryJson);
 
@@ -141,8 +132,7 @@ int main() // Runs once on startup
     bool running = true;
     SDL_Event event;
 
-    StartTransitions(slideshow, currentBgColor, targetBgColor, bgColorInterpolateSpeed, screenShakeTimer, additionalViewportOffset, 
-            screenShakeDuration, originalScreenShakeIntensity, screenShakeFrequency, pageIndex);  
+    StartTransitions(slideshow, currentBgColor, targetBgColor, bgColorInterpolateSpeed, additionalViewportOffset, screenShakeVars, pageIndex); 
 
     while (running)
     {
@@ -210,20 +200,9 @@ int main() // Runs once on startup
             } 
         }
 
-        if(lastPageIndex != pageIndex) StartTransitions(slideshow, currentBgColor, targetBgColor, bgColorInterpolateSpeed, screenShakeTimer, additionalViewportOffset, 
-            screenShakeDuration, originalScreenShakeIntensity, screenShakeFrequency, pageIndex);  
+        if(lastPageIndex != pageIndex) StartTransitions(slideshow, currentBgColor, targetBgColor, bgColorInterpolateSpeed, additionalViewportOffset, screenShakeVars, pageIndex);  
 
-        if(screenShakeTimer > 0){
-            screenShakeTimer -= deltaTime;
-            float t = screenShakeTimer / screenShakeDuration;
-            float elapsed = screenShakeDuration - screenShakeTimer;
-            t = t * t * t;
-            additionalViewportOffset = {originalScreenShakeIntensity.x * t * sin(elapsed * screenShakeFrequency), 
-                originalScreenShakeIntensity.y * t * cos(elapsed * screenShakeFrequency)};
-        }
-        else{
-            additionalViewportOffset = {0, 0};
-        }
+        UpdateScreenShake(deltaTime, screenShakeVars, additionalViewportOffset);
         
         UpdateRenderVars(renderVars, editingViewportOffset, menuState, additionalViewportOffset,editingViewportSizeModificationPx, root);
 
@@ -272,57 +251,7 @@ int main() // Runs once on startup
     return 0;
 }
 
-void StartTransitions(const vector<Slide> slideshow, Color &currentBgColor, Color &targetBgColor, float &bgColorInterpolateSpeed, float &screenShakeTimer, Vector2 &additionalViewportOffset, float &screenShakeDuration, 
-   Vector2 &originalScreenShakeIntensity, float &screenShakeFrequency, int pageIndex){
 
-    vector<SlideTransition> slideTransitions = slideshow[pageIndex].slideTransitions;
-
-    if(slideTransitions.size() == 0){
-        currentBgColor = slideshow[pageIndex].bgColor;
-        targetBgColor = currentBgColor;
-        bgColorInterpolateSpeed = -1.0f;
-    }
-
-    bool interpolateColorFlag = false;
-
-    for (const auto& slideTransition : slideTransitions)
-    {
-        visit([&](auto transition){
-            using type = decay_t<decltype(transition)>;
-
-            if constexpr (is_same_v<type, SlideTransition_InterpolateBgColor>)
-            {
-                interpolateColorFlag = true;
-                targetBgColor = slideshow[pageIndex].bgColor;
-                bgColorInterpolateSpeed = transition.speed;
-            }
-
-            if constexpr (is_same_v<type, SlideTransition_ScreenShake>){
-                screenShakeFrequency = transition.frequency * 6.28318; // 2pi, to make it per second
-
-                screenShakeTimer = transition.duration;
-                screenShakeDuration = screenShakeTimer;
-
-                additionalViewportOffset.x = std::uniform_real_distribution<float>(-transition.intensity /100, transition.intensity  / 100)(generator); // random number gen
-                additionalViewportOffset.y = (transition.intensity/100) - abs(additionalViewportOffset.x);
-    
-                if(std::bernoulli_distribution(0.5)(generator) == true){
-                    additionalViewportOffset.y *= -1;
-                }
-
-                originalScreenShakeIntensity = additionalViewportOffset;
-            }
-        }, slideTransition);
-        
-
-    }
-    
-    if(!interpolateColorFlag){
-        currentBgColor = slideshow[pageIndex].bgColor;
-        targetBgColor = currentBgColor;
-        bgColorInterpolateSpeed = -1.0f;
-    }
-}
 
 void UpdateRenderVars(RenderVars &renderVars, const Vector2 editingViewportOffset, const MenuState menuState, Vector2 &additionalViewportOffset, float editingViewportSizeModificationPx ,SDL_Window* root){
 
@@ -417,43 +346,78 @@ void InitializeSlideshow(vector<Slide> &slideshow, json jsonFile, int pageCount)
         };
         
 
-        auto transitions = jsonFile["pages"][i]["slideTransitions"];
-        for (const auto& transition : transitions){
-
-            string transitionType = transition["type"].get<string>();
-
-            if(transitionType == "InterpolateBgColor"){
-                currentSlide.slideTransitions.push_back({
-                    SlideTransition_InterpolateBgColor{
-                        transition["speed"].get<float>()
-                    }
-                });
-            }
-            if(transitionType == "ScreenShake"){
-                currentSlide.slideTransitions.push_back({
-                    SlideTransition_ScreenShake{
-                        transition["intensity"].get<float>(),
-                        transition["duration"].get<float>(),
-                        transition["frequency"].get<int>()
-                    }
-                });
-            }
-
+        if( ! jsonFile["pages"][i].contains("slideTransitions")){
+            currentSlide.slideTransitions = {};
         }
+        else{
+            auto transitions = jsonFile["pages"][i]["slideTransitions"];
+            for (const auto& transition : transitions){
+
+                string transitionType = transition["type"].get<string>();
+
+                if(transitionType == "InterpolateBgColor"){
+                    currentSlide.slideTransitions.push_back({
+                        SlideTransition_InterpolateBgColor{
+                            transition["speed"].get<float>()
+                        }
+                    });
+                }
+                if(transitionType == "ScreenShake"){
+                    currentSlide.slideTransitions.push_back({
+                        SlideTransition_ScreenShake{
+                            transition["intensity"].get<float>(),
+                            transition["duration"].get<float>(),
+                            transition["frequency"].get<int>()
+                        }
+                    });
+                }
+
+            }
+        }
+        if( ! jsonFile["pages"][i].contains("objectAnimations")){
+            currentSlide.objectAnimations = {};
+        }
+        else{
+            auto animations = jsonFile["pages"][i]["objectAnimations"];
+            for( auto& animation : animations){
+                string type = animation["type"].get<string>();
+
+                AnimationBasics basics{
+                    .target = animation["target"].get<int>(),
+                    .needsPress = animation["needsPress"].get<bool>(),
+                    .delayms = animation["delayms"].get<int>()
+                };
+
+                if(type == "ChangeColor"){
+                    currentSlide.objectAnimations.push_back({
+                        ColorChange{
+                            .basics = basics,
+                            .newColor = Color{
+                                .r = animation["newColor"][0].get<uint8_t>(),
+                                .g = animation["newColor"][1].get<uint8_t>(),
+                                .b = animation["newColor"][2].get<uint8_t>(),
+                                .a = animation["newColor"][3].get<uint8_t>()
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
         auto elements = jsonFile["pages"][i]["elements"];
         for (const auto& element : elements)
         {
             string elementType = element["type"].get<string>();
 
             ElementBasics basics{
-                element["id"].get<int>(),
-                Vector2{element["x"].get<float>(), element["y"].get<float>()},
-                Size2D{element["width"].get<int>(), element["height"].get<int>()},
-                Color{
-                    element["color"][0].get<uint8_t>(), 
-                    element["color"][1].get<uint8_t>(), 
-                    element["color"][2].get<uint8_t>(), 
-                    element["color"][3].get<uint8_t>()
+                .id = element["id"].get<int>(),
+                .pos = Vector2{element["x"].get<float>(), element["y"].get<float>()},
+                .size = Size2D{element["width"].get<int>(), element["height"].get<int>()},
+                .color = Color{
+                    .r = element["color"][0].get<uint8_t>(), 
+                    .g = element["color"][1].get<uint8_t>(), 
+                    .b = element["color"][2].get<uint8_t>(), 
+                    .a = element["color"][3].get<uint8_t>()
                 }
             };
             ElementEditorState editorState{
@@ -502,70 +466,61 @@ void InitializeSlideshow(vector<Slide> &slideshow, json jsonFile, int pageCount)
 void InitializeUIButtons(vector<UIElement> &UIElements){
     UIElements.push_back({ // START BUTTON
         Button{
-            ButtonFunc::StartEditing,
-            ButtonGroup::StartPage,
-            UIProperties{
-                UIAnchor::Center,
-                Vector2{0, 0}, // offset
-                Size2D{-1, -1}, // pixel size
-                Vector2{0.3, 0.3}, // relative size
-                Color{70, 130, 220, 255}
+            .func = ButtonFunc::StartEditing,
+            .group = ButtonGroup::StartPage,
+            .properties = UIProperties{
+                .anchor = UIAnchor::Center,
+                .pixelOffset = Vector2{0, 0}, 
+                .pixelSize = Size2D{-1, -1}, 
+                .relativeSize = Vector2{0.3, 0.3}, 
+                .color = Color{70, 130, 220, 255}
             },
-            "Start",
-            48,
-            false // is pressed
+            .text = "Start",
+            .fontSize = 48,
         }
     });
     UIElements.push_back({ // MAIN INSERT SHAPE DROPDOWN
         Dropdown{
-            {
+            .options = {
                 DropdownOption{
-                    ButtonFunc::InsertRect,
-                    "Rectangle",
-                    Color{
+                    .func = ButtonFunc::InsertRect,
+                    .text = "Rectangle",
+                    .textColor = Color{
                         0, 200, 80, 255
                     },
-                    Size2D{
+                    .size = Size2D{
                         170, 50
                     },
-                    24,
-                    Color{
+                    .fontSize = 24,
+                    .color = Color{
                         150, 200, 50, 255
                     },
-                    false,
-                    true
                 },
                 DropdownOption{
-                    ButtonFunc::InsertHelloWorldText,
-                    "'Hello World'",
-                    Color{
-                        0, 200, 80, 255 // text color
+                    .func = ButtonFunc::InsertHelloWorldText,
+                    .text = "'Hello World'",
+                    .textColor = Color{
+                        0, 200, 80, 255 
                     },
-                    Size2D{
+                    .size = Size2D{
                         200, 50
                     },
-                    24,
-                    Color{
+                    .fontSize = 24,
+                    .color = Color{
                         250, 50, 25, 255
                     },
-                    false,
-                    true
                 }
             },
-            ButtonGroup::MainEditing,
-            UIProperties{
-                UIAnchor::TopLeft,
-                Vector2{300, 50}, // offset
-                Size2D{100, 50}, // pixel size
-                Vector2{0, 0}, // relative size
-                Color{255, 255, 255, 255}
+            .group = ButtonGroup::MainEditing,
+            .properties = UIProperties{
+                .anchor = UIAnchor::TopLeft,
+                .pixelOffset = Vector2{300, 50}, 
+                .pixelSize = Size2D{100, 50},  
+                .color = Color{255, 255, 255, 255}
             },
-            0, // index
-            false, // is open
-            20, // distance between options
-            "Insert",
-            24, // font size
-            false // is pressed
+            .distBetweenOptions = 20, 
+            .text = "Insert",
+            .fontSize = 24, 
         }
     });
 }

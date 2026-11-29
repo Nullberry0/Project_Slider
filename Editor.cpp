@@ -73,7 +73,7 @@ void UpdateEditor(vector<Slide> &slideshow, int currentPage, InputState input, R
             else if constexpr (is_same_v<type, TextElement>){
                 size = {0,0};
 
-                TTF_Font* font = GetFont(element.fontSrc, element.fontSize, fonts);
+                TTF_Font* font = GetFont(element.fontSrc, element.fontSize/2, fonts);
 
                 TTF_GetStringSize(font, element.content.c_str(), 0, &size.width, &size.height);
 
