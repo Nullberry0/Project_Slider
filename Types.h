@@ -327,7 +327,6 @@ struct Slide{
     vector<FileElement> fileElements = {};
     vector<SlideTransition> slideTransitions = {};
     vector<ObjectAnimation> objectAnimations = {};
-    int latestAnimInQueue = 0;
     Color bgColor;
 };
 

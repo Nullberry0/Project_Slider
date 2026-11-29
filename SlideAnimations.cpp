@@ -4,8 +4,12 @@
 
 #include "Types.h"
 #include "SlideAnimations.h"
+#include "Editor.h"
 
 using std::vector;
+using std::cout;
+using std::endl;
+using std::visit;
 using std::decay_t;
 using std::is_same_v;
 
@@ -75,3 +79,16 @@ void UpdateScreenShake(float deltaTime, ScreenShakeVars &screenShake, Vector2 &a
         additionalViewportOffset = {0, 0};
     }
 }
+
+void HandleObjectAnimations(InputState input, vector<Slide> &slideshow, int pageIndex, int &latestObjAnimInQueue){  
+    visit([&](auto &animation){
+        auto targetElement = std::find_if(slideshow[pageIndex].fileElements.begin(),slideshow[pageIndex].fileElements.end(), [&](const auto element) {return(visit([&](const auto& elementNonVariant){return elementNonVariant.basics.id ==animation.basics.target;}, element));});
+        if(animation.basics.needsPress == true && input.leftMouse == MouseState::Pressed){
+            if constexpr(is_same_v<decay_t<decltype(animation)>, ColorChange>){
+                visit([&](auto& element){
+                    element.basics.color = animation.newColor;
+                }, *targetElement);
+            }
+        }
+    }, slideshow[pageIndex].objectAnimations[latestObjAnimInQueue]);
+} 

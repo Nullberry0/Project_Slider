@@ -88,6 +88,8 @@ Size2D GetCanvasSize(const json memoryJson);
 
     int lastPageIndex = pageIndex;
 
+    int latestObjAnimInQueue = 0;
+
     MenuState menuState = MenuState::BootCredits;
 
     //        the applied offset is in the renderVars scruct
@@ -200,8 +202,9 @@ int main() // Runs once on startup
             } 
         }
 
-        if(lastPageIndex != pageIndex) StartTransitions(slideshow, currentBgColor, targetBgColor, bgColorInterpolateSpeed, additionalViewportOffset, screenShakeVars, pageIndex);  
-
+        if(lastPageIndex != pageIndex){
+             StartTransitions(slideshow, currentBgColor, targetBgColor, bgColorInterpolateSpeed, additionalViewportOffset, screenShakeVars, pageIndex); 
+        } 
         UpdateScreenShake(deltaTime, screenShakeVars, additionalViewportOffset);
         
         UpdateRenderVars(renderVars, editingViewportOffset, menuState, additionalViewportOffset,editingViewportSizeModificationPx, root);
@@ -218,6 +221,8 @@ int main() // Runs once on startup
         };
 
         HandleUIElements(renderVars, UIElements, editorInput, vars);
+
+        if(menuState == MenuState::Viewing) HandleObjectAnimations(editorInput, slideshow, pageIndex, latestObjAnimInQueue); 
 
         if(menuState == MenuState::Viewing || menuState == MenuState::Editing) RenderViewRect(renderer, renderVars, currentBgColor);
 
@@ -388,7 +393,8 @@ void InitializeSlideshow(vector<Slide> &slideshow, json jsonFile, int pageCount)
                     .delayms = animation["delayms"].get<int>()
                 };
 
-                if(type == "ChangeColor"){
+                if(type == "ColorChange"){
+                    cout << "here" << endl;
                     currentSlide.objectAnimations.push_back({
                         ColorChange{
                             .basics = basics,
