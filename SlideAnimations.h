@@ -14,4 +14,4 @@ void StartTransitions(const vector<Slide> slideshow, Color &currentBgColor, Colo
 
 void UpdateScreenShake(float deltaTime, ScreenShakeVars &screenShake, Vector2 &additionalViewportOffset);
 
-void HandleObjectAnimations(InputState input, vector<Slide> &slideshow, int pageIndex, int &latestObjAnimInQueue);
+void HandleObjectAnimations(InputState input, vector<Slide> &slideshow, int pageIndex, int &latestObjAnimInQueue, float &objAnimDelayTimer, float deltaTime);

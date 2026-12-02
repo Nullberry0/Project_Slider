@@ -84,6 +84,8 @@ Size2D GetCanvasSize(const json memoryJson);
     vector<UIElement> UIElements; // the type is defined in UI.h
     vector<Slide> slideshow; // the type is defined in Types.h
 
+    float objAnimDelayTimer = -999;
+
     int pageIndex = 0;
 
     int lastPageIndex = pageIndex;
@@ -163,10 +165,12 @@ int main() // Runs once on startup
 
                 if(event.key.key == SDLK_RIGHT){
                     pageIndex++;
+                    latestObjAnimInQueue = 0;
                     Clamp(pageIndex, 0, pageCount -1);
                 }
                 if(event.key.key == SDLK_LEFT){
                     pageIndex--;
+                    latestObjAnimInQueue = 0;
                     Clamp(pageIndex, 0, pageCount -1);
                 }
                 if(event.key.key == SDLK_ESCAPE){
@@ -222,7 +226,7 @@ int main() // Runs once on startup
 
         HandleUIElements(renderVars, UIElements, editorInput, vars);
 
-        if(menuState == MenuState::Viewing) HandleObjectAnimations(editorInput, slideshow, pageIndex, latestObjAnimInQueue); 
+        if(menuState == MenuState::Viewing) HandleObjectAnimations(editorInput, slideshow, pageIndex, latestObjAnimInQueue, objAnimDelayTimer, deltaTime); 
 
         if(menuState == MenuState::Viewing || menuState == MenuState::Editing) RenderViewRect(renderer, renderVars, currentBgColor);
 
@@ -394,7 +398,6 @@ void InitializeSlideshow(vector<Slide> &slideshow, json jsonFile, int pageCount)
                 };
 
                 if(type == "ColorChange"){
-                    cout << "here" << endl;
                     currentSlide.objectAnimations.push_back({
                         ColorChange{
                             .basics = basics,

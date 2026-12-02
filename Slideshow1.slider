@@ -19,7 +19,7 @@
                     "target" : 3,
                     "type" : "ColorChange",
                     "needsPress" : true,
-                    "delayms" : 0,
+                    "delayms" : 1000,
 
                     "newColor" : [0, 0, 255, 255]
                 }
@@ -77,7 +77,7 @@
                     "target" : 5,
                     "type" : "ColorChange",
                     "needsPress" : false,
-                    "delayms" : 100,
+                    "delayms" : 1000,
 
                     "newColor" : [0, 0, 255, 255]
                 }

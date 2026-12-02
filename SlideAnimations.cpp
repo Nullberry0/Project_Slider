@@ -80,15 +80,49 @@ void UpdateScreenShake(float deltaTime, ScreenShakeVars &screenShake, Vector2 &a
     }
 }
 
-void HandleObjectAnimations(InputState input, vector<Slide> &slideshow, int pageIndex, int &latestObjAnimInQueue){  
-    visit([&](auto &animation){
-        auto targetElement = std::find_if(slideshow[pageIndex].fileElements.begin(),slideshow[pageIndex].fileElements.end(), [&](const auto element) {return(visit([&](const auto& elementNonVariant){return elementNonVariant.basics.id ==animation.basics.target;}, element));});
-        if(animation.basics.needsPress == true && input.leftMouse == MouseState::Pressed){
-            if constexpr(is_same_v<decay_t<decltype(animation)>, ColorChange>){
-                visit([&](auto& element){
-                    element.basics.color = animation.newColor;
-                }, *targetElement);
-            }
-        }
-    }, slideshow[pageIndex].objectAnimations[latestObjAnimInQueue]);
+void HandleObjectAnimations(InputState input, vector<Slide> &slideshow, int pageIndex, int &latestObjAnimInQueue, float &objAnimDelayTimer, float deltaTime){  
+    if(latestObjAnimInQueue < static_cast<int>(slideshow[pageIndex].objectAnimations.size()))
+    {
+        visit([&](auto &animation){
+            auto targetElement = std::find_if(slideshow[pageIndex].fileElements.begin(),slideshow[pageIndex].fileElements.end(), [&](const auto element) {return(visit([&](const auto& elementNonVariant){return elementNonVariant.basics.id ==animation.basics.target;}, element));});
+            using type = decay_t<decltype(animation)>;
+            visit([&](auto& element){
+                bool activate = false;
+                if(animation.basics.needsPress == true && input.leftMouse == MouseState::Pressed){
+                    activate = true;
+                }
+                if(animation.basics.needsPress == false){
+                    activate = true;
+                }
+                if(objAnimDelayTimer > -998){
+                    objAnimDelayTimer -= deltaTime * 1000;
+                    if(objAnimDelayTimer < 0){
+                        if(animation.basics.delayms > 0){
+                            if constexpr(is_same_v<type, ColorChange>){
+                                element.basics.color = animation.newColor;
+                            }
+                            latestObjAnimInQueue++;
+                            objAnimDelayTimer = -999;    
+                            return;
+                        }
+                    }
+                }
+                if(activate){
+                    if(objAnimDelayTimer <= -998){
+                        if(animation.basics.delayms > 0){
+                            objAnimDelayTimer = animation.basics.delayms;
+                        }
+                        else{
+                            if constexpr(is_same_v<type, ColorChange>){
+                                element.basics.color = animation.newColor;
+                            }
+                            latestObjAnimInQueue++;
+                            objAnimDelayTimer = -999;
+                        }
+                    }
+                }
+            }, *targetElement);
+
+        }, slideshow[pageIndex].objectAnimations[latestObjAnimInQueue]);
+    }
 } 
