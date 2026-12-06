@@ -95,7 +95,7 @@ void HandleObjectAnimations(InputState input, vector<Slide> &slideshow, int page
                     activate = true;
                 }
                 if(objAnimDelayTimer > -998){
-                    objAnimDelayTimer -= deltaTime * 1000;
+                    objAnimDelayTimer -= deltaTime * 1000; 
                     if(objAnimDelayTimer < 0){
                         if(animation.basics.delayms > 0){
                             if constexpr(is_same_v<type, ColorChange>){

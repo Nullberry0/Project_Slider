@@ -83,6 +83,7 @@ Size2D GetCanvasSize(const json memoryJson);
 
     vector<UIElement> UIElements; // the type is defined in UI.h
     vector<Slide> slideshow; // the type is defined in Types.h
+    vector<Slide> slideshowCopy; // used when entering view mode so that animations don't interfere with underlying data
 
     float objAnimDelayTimer = -999;
 
@@ -145,6 +146,10 @@ int main() // Runs once on startup
         deltaTime = (SDL_GetTicks() - lastTime) / 1000.0f;
         lastTime = SDL_GetTicks();
 
+        if(menuState != MenuState::Viewing){
+            slideshowCopy = slideshow;
+        }
+
         editorInput.leftMouse = MouseState::None;
 
         while (SDL_PollEvent(&event))
@@ -175,6 +180,7 @@ int main() // Runs once on startup
                 }
                 if(event.key.key == SDLK_ESCAPE){
                     if(menuState == MenuState::Viewing || menuState == MenuState::Editing){
+                        if(menuState == MenuState::Viewing) slideshow = slideshowCopy;
                         menuState = menuState == MenuState::Editing ? MenuState::Viewing : MenuState::Editing;
                     }
                     else if(menuState == MenuState::StartMenu){
@@ -208,6 +214,7 @@ int main() // Runs once on startup
 
         if(lastPageIndex != pageIndex){
              StartTransitions(slideshow, currentBgColor, targetBgColor, bgColorInterpolateSpeed, additionalViewportOffset, screenShakeVars, pageIndex); 
+             objAnimDelayTimer = -999;
         } 
         UpdateScreenShake(deltaTime, screenShakeVars, additionalViewportOffset);
         
