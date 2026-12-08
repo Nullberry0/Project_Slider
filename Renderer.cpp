@@ -113,6 +113,16 @@ void RenderOutline(SDL_Renderer* renderer, int openPageIndex, vector<Slide> slid
     }
 }
 
+void RenderShatterSquares(RenderVars renderVars, vector<ShatterSquare> shatterSquares, SDL_Renderer* renderer){
+    for(auto &square : shatterSquares){
+        if(square.size > 0){
+            SDL_FRect rect = {square.pos.x - square.size/2, square.pos.y - square.size/2, static_cast<float>(square.size), static_cast<float>(square.size)};
+            SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+            SDL_RenderFillRect(renderer, &rect);
+        }
+    }
+}
+
 void RenderUIButtons(SDL_Renderer* renderer, RenderVars renderVars, vector<UIElement> UIElements, unordered_map<string, unordered_map<int, TTF_Font*>> &fonts){
     for(const auto &element : UIElements){
         visit([&](auto &ui){

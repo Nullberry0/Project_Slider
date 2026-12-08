@@ -15,7 +15,8 @@ using std::is_same_v;
 
 std::mt19937 generator(std::random_device{}()); // Initialize random seed gen
 
-void StartTransitions(const vector<Slide> slideshow, Color &currentBgColor, Color &targetBgColor, float &bgColorInterpolateSpeed, Vector2 &additionalViewportOffset, ScreenShakeVars &screenShake, int pageIndex){
+void StartTransitions(const vector<Slide> slideshow, Color &currentBgColor, Color &targetBgColor, float &bgColorInterpolateSpeed, Vector2 &additionalViewportOffset, 
+    ScreenShakeVars &screenShake, int pageIndex, vector<ShatterSquare> &shatterSquares, RenderVars renderVars){
 
     vector<SlideTransition> slideTransitions = slideshow[pageIndex].slideTransitions;
 
@@ -54,6 +55,21 @@ void StartTransitions(const vector<Slide> slideshow, Color &currentBgColor, Colo
 
                 screenShake.originalIntensity = additionalViewportOffset;
             }
+            if constexpr (is_same_v<type, SlideTransition_Shatter>){
+                shatterSquares = {};
+                for(int i = 0; i < renderVars.viewportSize.width / transition.squareSize + 1; i++){
+                    for(int j = 0; j < renderVars.viewportSize.height / transition.squareSize + 1; j++){
+                        shatterSquares.push_back({
+                            ShatterSquare{
+                                .size = transition.squareSize - 5,
+                                .sizeDecreaseSpeed = static_cast<int>(PickRandom(0.7, 1.3)*100),
+                                .pos = Size2D(i,j) * transition.squareSize + renderVars.appliedViewportOffset + (renderVars.windowSize - renderVars.viewportSize) /2,
+                                .vel = Vector2{0, 0}
+                            }
+                        });
+                    }
+                }
+            }
         }, slideTransition);
         
 
@@ -63,6 +79,19 @@ void StartTransitions(const vector<Slide> slideshow, Color &currentBgColor, Colo
         currentBgColor = slideshow[pageIndex].bgColor;
         targetBgColor = currentBgColor;
         bgColorInterpolateSpeed = -1.0f;
+    }
+}
+
+void UpdateShatterSquares(vector<ShatterSquare> &shatterSquares, float deltaTime, RenderVars renderVars){
+    for(auto& square : shatterSquares){
+        square.size -= square.sizeDecreaseSpeed * (deltaTime * 2) + (square.vel.y*0.4);
+        square.vel = square.vel * std::pow(0.9f, deltaTime * 60);
+        float amplif = 2;
+        if(square.vel.x == 0 && square.vel.y == 0){
+            square.vel = Vector2(PickRandom(-16, 16) * amplif, PickRandom(-16, 16) * amplif);
+        }
+        square.vel.y += 100 * deltaTime;
+        square.pos += square.vel;
     }
 }
 
@@ -126,3 +155,7 @@ void HandleObjectAnimations(InputState input, vector<Slide> &slideshow, int page
         }, slideshow[pageIndex].objectAnimations[latestObjAnimInQueue]);
     }
 } 
+
+float PickRandom(float a, float b){
+    return(std::uniform_real_distribution<float>(a, b)(generator));
+}

@@ -93,6 +93,10 @@ Size2D GetCanvasSize(const json memoryJson);
 
     int latestObjAnimInQueue = 0;
 
+    SDL_Texture* previousSlideFrame;
+
+    vector<ShatterSquare> shatterSquares = {}; // defined in types.h
+
     MenuState menuState = MenuState::BootCredits;
 
     //        the applied offset is in the renderVars scruct
@@ -137,7 +141,7 @@ int main() // Runs once on startup
     bool running = true;
     SDL_Event event;
 
-    StartTransitions(slideshow, currentBgColor, targetBgColor, bgColorInterpolateSpeed, additionalViewportOffset, screenShakeVars, pageIndex); 
+    StartTransitions(slideshow, currentBgColor, targetBgColor, bgColorInterpolateSpeed, additionalViewportOffset, screenShakeVars, pageIndex, shatterSquares, renderVars); 
 
     while (running)
     {
@@ -213,8 +217,12 @@ int main() // Runs once on startup
         }
 
         if(lastPageIndex != pageIndex){
-             StartTransitions(slideshow, currentBgColor, targetBgColor, bgColorInterpolateSpeed, additionalViewportOffset, screenShakeVars, pageIndex); 
-             objAnimDelayTimer = -999;
+            SDL_Surface* surface = SDL_RenderReadPixels(renderer, nullptr);
+            previousSlideFrame = surface ? SDL_CreateTextureFromSurface(renderer, surface) : nullptr;
+            SDL_DestroySurface(surface);
+
+            StartTransitions(slideshow, currentBgColor, targetBgColor, bgColorInterpolateSpeed, additionalViewportOffset, screenShakeVars, pageIndex, shatterSquares, renderVars); 
+            objAnimDelayTimer = -999;
         } 
         UpdateScreenShake(deltaTime, screenShakeVars, additionalViewportOffset);
         
@@ -240,6 +248,11 @@ int main() // Runs once on startup
         if(menuState == MenuState::Editing) RenderOutline(renderer, pageIndex, slideshow, renderVars);
 
         if(menuState == MenuState::Viewing || menuState == MenuState::Editing) RenderFile(slideshow, pageIndex, renderer, renderVars, fonts, images);
+
+        if(shatterSquares.size() != 0) {
+            UpdateShatterSquares(shatterSquares, deltaTime, renderVars);
+            RenderShatterSquares(renderVars, shatterSquares, renderer);
+        }
         HandleMenu(renderer, renderVars, menuState, images, SDL_GetTicks());
         RenderUIButtons(renderer, renderVars, UIElements, fonts);
 
@@ -384,6 +397,13 @@ void InitializeSlideshow(vector<Slide> &slideshow, json jsonFile, int pageCount)
                             transition["intensity"].get<float>(),
                             transition["duration"].get<float>(),
                             transition["frequency"].get<int>()
+                        }
+                    });
+                }
+                if(transitionType == "Shatter"){
+                    currentSlide.slideTransitions.push_back({
+                        SlideTransition_Shatter{
+                            .squareSize = 100
                         }
                     });
                 }

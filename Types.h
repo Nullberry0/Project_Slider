@@ -102,6 +102,13 @@ struct Size2D {
         };
     }
 
+    Size2D operator+(int adder) const {
+        return {
+            width + adder,
+            height + adder
+        };
+    }
+
     Vector2 operator+(const Vector2& other) const {
         return {
             width + other.x,
@@ -135,6 +142,10 @@ struct Size2D {
         };
     }
 
+    operator Vector2() const {
+        return {static_cast<float>(width), static_cast<float>(height)};
+    }
+
     Size2D& operator+=(int adder) {
         width += adder;
         height += adder;
@@ -164,6 +175,10 @@ struct Size2D {
     }
     bool operator==(const Size2D&) const = default;
 };
+
+inline Size2D operator-(int value, const Size2D& size) {
+    return {value - size.width, value - size.height};
+}
 
 
 // Now Size2D is defined, so these operators can be implemented.
@@ -293,6 +308,16 @@ struct SlideTransition_ScreenShake{
     float duration = 0.3f;
     int frequency = 80;
 };
+struct SlideTransition_Shatter{
+    int squareSize = 100;
+};
+
+struct ShatterSquare{
+    int size; // same for both axis
+    int sizeDecreaseSpeed = 10;
+    Vector2 pos;
+    Vector2 vel;
+};
 
 struct AnimationBasics{
     int target = -1;
@@ -320,7 +345,7 @@ struct ScreenShakeVars{
 };
 
 using FileElement = variant<RectElement, ImageElement, TextElement>; 
-using SlideTransition = variant<SlideTransition_InterpolateBgColor, SlideTransition_ScreenShake>;
+using SlideTransition = variant<SlideTransition_InterpolateBgColor, SlideTransition_ScreenShake, SlideTransition_Shatter>;
 using ObjectAnimation = variant<ColorChange, PositionChange>;
 
 struct Slide{
