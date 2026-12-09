@@ -216,19 +216,19 @@ int main() // Runs once on startup
             } 
         }
 
-        if(lastPageIndex != pageIndex){
-            SDL_Surface* surface = SDL_RenderReadPixels(renderer, nullptr);
-            previousSlideFrame = surface ? SDL_CreateTextureFromSurface(renderer, surface) : nullptr;
-            SDL_DestroySurface(surface);
-
-            StartTransitions(slideshow, currentBgColor, targetBgColor, bgColorInterpolateSpeed, additionalViewportOffset, screenShakeVars, pageIndex, shatterSquares, renderVars); 
-            objAnimDelayTimer = -999;
-        } 
         UpdateScreenShake(deltaTime, screenShakeVars, additionalViewportOffset);
         
         UpdateRenderVars(renderVars, editingViewportOffset, menuState, additionalViewportOffset,editingViewportSizeModificationPx, root);
 
         if(menuState == MenuState::Editing) UpdateEditor(slideshow, pageIndex, editorInput, renderVars, fonts);
+
+
+        if(lastPageIndex != pageIndex){
+            SDL_DestroyTexture(previousSlideFrame);
+            SDL_Surface* surface = SDL_RenderReadPixels(renderer, nullptr);
+            previousSlideFrame = surface ? SDL_CreateTextureFromSurface(renderer, surface) : nullptr;
+            SDL_DestroySurface(surface);
+        }
 
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderClear(renderer);
@@ -249,9 +249,14 @@ int main() // Runs once on startup
 
         if(menuState == MenuState::Viewing || menuState == MenuState::Editing) RenderFile(slideshow, pageIndex, renderer, renderVars, fonts, images);
 
+        if(lastPageIndex != pageIndex){
+            StartTransitions(slideshow, currentBgColor, targetBgColor, bgColorInterpolateSpeed, additionalViewportOffset, screenShakeVars, pageIndex, shatterSquares, renderVars); 
+            objAnimDelayTimer = -999;
+        } 
+
         if(shatterSquares.size() != 0) {
             UpdateShatterSquares(shatterSquares, deltaTime, renderVars);
-            RenderShatterSquares(renderVars, shatterSquares, renderer);
+            RenderShatterSquares(previousSlideFrame, shatterSquares, renderer);
         }
         HandleMenu(renderer, renderVars, menuState, images, SDL_GetTicks());
         RenderUIButtons(renderer, renderVars, UIElements, fonts);

@@ -3,6 +3,9 @@
 #include <array>
 #include <stdexcept>
 #include <utility>
+#include <SDL3/SDL.h> 
+#include <SDL3_ttf/SDL_ttf.h> // Text render engine
+#include <SDL3_image/SDL_image.h>
 
 using std::uint8_t;
 using std::string;
@@ -317,6 +320,7 @@ struct ShatterSquare{
     int sizeDecreaseSpeed = 10;
     Vector2 pos;
     Vector2 vel;
+    SDL_FRect crop;
 };
 
 struct AnimationBasics{

@@ -35,7 +35,7 @@ MenuState RenderMenu(SDL_Renderer* renderer, RenderVars renderVars, MenuState me
 void RenderRoundedRect(SDL_Renderer* renderer, SDL_FRect rect, float roundness);
 void RenderCircle(SDL_Renderer* renderer, Vector2 pos, int radius);
 
-void RenderShatterSquares(RenderVars renderVars, vector<ShatterSquare> shatterSquares, SDL_Renderer* renderer);
+void RenderShatterSquares(SDL_Texture* oldSlide, vector<ShatterSquare> shatterSquares, SDL_Renderer* renderer);
 
 void RenderUIButtons(SDL_Renderer* renderer, RenderVars renderVars, vector<UIElement> UIElements, unordered_map<string, unordered_map<int, TTF_Font*>> &fonts);
 void ConvertUIToScreen(UIAnchor anchor, Vector2 pixelOffset, Vector2 relativeSize, Size2D pixelSize, RenderVars renderVars, Vector2 &pos, Size2D &size);
