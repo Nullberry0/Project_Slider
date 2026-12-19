@@ -33,9 +33,9 @@ bool IsPointInBox(Vector2 pos1, Vector2 pos2, Vector2 point);
 MenuState RenderMenu(SDL_Renderer* renderer, RenderVars renderVars, MenuState menuState, unordered_map<string, SDL_Texture*> &images, Uint32 ticks);
 
 void RenderRoundedRect(SDL_Renderer* renderer, SDL_FRect rect, float roundness);
-void RenderCircle(SDL_Renderer* renderer, Vector2 pos, int radius);
+vector<SDL_Vertex> GetCircle(SDL_Renderer* renderer, Vector2 pos, Color drawColor, int radius, bool doRender);
 
-void RenderShatterSquares(SDL_Texture* oldSlide, vector<ShatterSquare> shatterSquares, SDL_Renderer* renderer);
+void RenderShatterSquares(SDL_Texture* oldSlide, vector<ShatterSquare> shatterSquares, SDL_Renderer* renderer, RenderVars renderVars);
 
 void RenderUIButtons(SDL_Renderer* renderer, RenderVars renderVars, vector<UIElement> UIElements, unordered_map<string, unordered_map<int, TTF_Font*>> &fonts);
 void ConvertUIToScreen(UIAnchor anchor, Vector2 pixelOffset, Vector2 relativeSize, Size2D pixelSize, RenderVars renderVars, Vector2 &pos, Size2D &size);
@@ -43,3 +43,5 @@ void ConvertUIToScreen(UIAnchor anchor, Vector2 pixelOffset, Vector2 relativeSiz
 void RenderText(SDL_Renderer* renderer, string content, string src, int fontSize, unordered_map<string, unordered_map<int, TTF_Font*>> &fonts, Color color, Vector2 pos);
 
 TTF_Font* GetFont(string src, int fontSize, unordered_map<string, unordered_map<int, TTF_Font*>> &fonts);
+
+void RenderLaser(SDL_Renderer* renderer, vector<Vector2> &mousePositions, RenderVars renderVars);

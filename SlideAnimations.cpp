@@ -62,7 +62,7 @@ void StartTransitions(const vector<Slide> slideshow, Color &currentBgColor, Colo
                         Vector2 pos = Size2D(i,j) * transition.squareSize + renderVars.appliedViewportOffset + (renderVars.windowSize - renderVars.viewportSize) /2;
                         shatterSquares.push_back({
                             ShatterSquare{
-                                .size = transition.squareSize - 5,
+                                .size = transition.squareSize ,
                                 .sizeDecreaseSpeed = static_cast<int>(PickRandom(0.7, 1.3)*100),
                                 .pos = pos,
                                 .vel = Vector2{0, 0},
@@ -88,7 +88,7 @@ void UpdateShatterSquares(vector<ShatterSquare> &shatterSquares, float deltaTime
     for(auto& square : shatterSquares){
         square.size -= square.sizeDecreaseSpeed * (deltaTime * 1.5) + (square.vel.y*0.9); 
         square.vel = square.vel * std::pow(0.9f, deltaTime * 60);
-        float amplif = 2;
+        float amplif = 1.2;
         if(square.vel.x == 0 && square.vel.y == 0){
             square.vel = Vector2(PickRandom(-16, 16) * amplif, PickRandom(-16, 16) * amplif);
         }

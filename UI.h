@@ -106,3 +106,5 @@ using UIElement = variant<Button, Dropdown>; // so that different types of UI ca
 void HandleUIElements(RenderVars renderVars, vector<UIElement> &UIElements, InputState inputState, ButtonModifiableValues &vars);
 
 bool ButtonVisibility(UIElement element, MenuState menuState);
+
+void UpdateLaser(Vector2 mousePos, vector<Vector2> &mousePositions);

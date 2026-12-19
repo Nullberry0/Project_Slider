@@ -12,6 +12,9 @@
                 {
                     "type" : "InterpolateBgColor",
                     "speed" : 2
+                },
+                {
+                    "type" : "Shatter"
                 }
             ],
             "objectAnimations" : [

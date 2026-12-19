@@ -113,15 +113,55 @@ void RenderOutline(SDL_Renderer* renderer, int openPageIndex, vector<Slide> slid
     }
 }
 
-void RenderShatterSquares(SDL_Texture* oldSlide, vector<ShatterSquare> shatterSquares, SDL_Renderer* renderer){
+void RenderShatterSquares(SDL_Texture* oldSlide, vector<ShatterSquare> shatterSquares, SDL_Renderer* renderer, RenderVars renderVars){
     for(auto &square : shatterSquares){
         if(square.size > 0){
-            SDL_FRect destination = {square.pos.x - square.size/2, square.pos.y - square.size/2, static_cast<float>(square.size), static_cast<float>(square.size)};
+            SDL_FRect destination = {square.pos.x - square.size/2 + renderVars.appliedViewportOffset.x, square.pos.y - square.size/2 + renderVars.appliedViewportOffset.y, static_cast<float>(square.size), static_cast<float>(square.size)};
             SDL_FRect crop = square.crop;
 
             SDL_RenderTexture(renderer, oldSlide, &crop, &destination);
         }
     }
+}
+
+void RenderLaser(SDL_Renderer* renderer, vector<Vector2> &mousePositions, RenderVars renderVars){
+
+    SDL_FColor color = {255, 0, 0, 255};
+    vector<SDL_Vertex> vertices;
+
+    float thickness = renderVars.viewportSize.width / 200;
+
+    if(mousePositions.size() > 60){
+       mousePositions.erase(mousePositions.begin());
+    }
+
+    for(size_t i = 1; i < mousePositions.size(); i++){
+        Vector2 a = mousePositions[i-1];
+        Vector2 b = mousePositions[i];
+
+        float slopeLen = sqrt((b.x - a.x)*(b.x - a.x) + (b.y - a.y)*(b.y - a.y));
+        Vector2 perpVector = Vector2(-(b.y-a.y), b.x-a.x) / slopeLen;
+        vertices.insert(vertices.end(), {
+            {{a.x + (thickness/2) * perpVector.x, a.y + (thickness/2) * perpVector.y}, color, {0, 0}},  
+            {{b.x + (thickness/2) * perpVector.x, b.y + (thickness/2) * perpVector.y}, color, {0, 0}},
+            {{a.x - (thickness/2) * perpVector.x, a.y - (thickness/2) * perpVector.y}, color, {0, 0}},
+
+            {{b.x + (thickness/2) * perpVector.x, b.y + (thickness/2) * perpVector.y}, color, {0, 0}},  
+            {{a.x - (thickness/2) * perpVector.x, a.y - (thickness/2) * perpVector.y}, color, {0, 0}},
+            {{b.x - (thickness/2) * perpVector.x, b.y - (thickness/2) * perpVector.y}, color, {0, 0}}
+            }
+        );
+
+        vector<SDL_Vertex> circleVertices = GetCircle(renderer, a, Color(255, 0, 0, 255), thickness/2, false);
+        for(size_t j = 0; j < circleVertices.size(); j++){
+            vertices.push_back(circleVertices[j]);
+        }
+        circleVertices = GetCircle(renderer, b, Color(255, 0, 0, 255), thickness/2, false);
+        for(size_t j = 0; j < circleVertices.size(); j++){
+            vertices.push_back(circleVertices[j]);
+        }
+    }
+    SDL_RenderGeometry(renderer, nullptr, vertices.data(), vertices.size(), nullptr, 0);
 }
 
 void RenderUIButtons(SDL_Renderer* renderer, RenderVars renderVars, vector<UIElement> UIElements, unordered_map<string, unordered_map<int, TTF_Font*>> &fonts){
@@ -186,12 +226,14 @@ void RenderRoundedRect(SDL_Renderer* renderer, SDL_FRect rect, float roundness){
 
     float renderRoundness = roundness * Min(rect.w, rect.h) /2 ;
 
+    Color color;
+    SDL_GetRenderDrawColor(renderer, &color.r, &color.g, &color.b, &color.a);
 
-    RenderCircle(renderer, Vector2{rect.x + renderRoundness, rect.y + renderRoundness}, renderRoundness); // top left
-    RenderCircle(renderer, Vector2{rect.x + rect.w - renderRoundness, rect.y + renderRoundness}, renderRoundness); // top right
+    GetCircle(renderer, Vector2{rect.x + renderRoundness, rect.y + renderRoundness}, color, renderRoundness, true); // top left
+    GetCircle(renderer, Vector2{rect.x + rect.w - renderRoundness, rect.y + renderRoundness}, color, renderRoundness, true); // top right
 
-    RenderCircle(renderer, Vector2{rect.x + renderRoundness, rect.y + rect.h - renderRoundness}, renderRoundness); // bottom left
-    RenderCircle(renderer, Vector2{rect.x + rect.w - renderRoundness, rect.y + rect.h - renderRoundness}, renderRoundness); // bottom right
+    GetCircle(renderer, Vector2{rect.x + renderRoundness, rect.y + rect.h - renderRoundness}, color, renderRoundness, true); // bottom left
+    GetCircle(renderer, Vector2{rect.x + rect.w - renderRoundness, rect.y + rect.h - renderRoundness}, color, renderRoundness, true); // bottom right
 
     SDL_FRect box = {rect.x, rect.y + renderRoundness, rect.w, rect.h - renderRoundness*2};
     SDL_RenderFillRect(renderer, &box);
@@ -200,18 +242,13 @@ void RenderRoundedRect(SDL_Renderer* renderer, SDL_FRect rect, float roundness){
     SDL_RenderFillRect(renderer, &box);
 }
 
-void RenderCircle(SDL_Renderer* renderer, Vector2 pos, int radius){
-
-    // not gonna pretend to know how this works...
-
-    Uint8 r, g, b, a;
-    SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
+vector<SDL_Vertex> GetCircle(SDL_Renderer* renderer, Vector2 pos, Color drawColor, int radius, bool doRender){
 
     SDL_FColor color = {
-        r / 255.0f,
-        g / 255.0f,
-        b / 255.0f,
-        a / 255.0f
+        drawColor.r / 255.0f,
+        drawColor.g / 255.0f,
+        drawColor.b / 255.0f,
+        drawColor.a / 255.0f
     };
 
     const int segments = 32;
@@ -237,7 +274,11 @@ void RenderCircle(SDL_Renderer* renderer, Vector2 pos, int radius){
 
     }
 
-    SDL_RenderGeometry(renderer, nullptr, vertices.data(), vertices.size(), nullptr, 0);
+    if(doRender == true){
+        SDL_RenderGeometry(renderer, nullptr, vertices.data(), vertices.size(), nullptr, 0);
+    }
+
+    return(vertices);
 
 }
 

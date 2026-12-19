@@ -115,6 +115,10 @@ void HandleUIElements(RenderVars renderVars, vector<UIElement> &UIElements, Inpu
     }
 }
 
+void UpdateLaser(Vector2 mousePos, vector<Vector2> &mousePositions){
+    mousePositions.push_back(mousePos);
+}
+
 bool ButtonVisibility(UIElement element, MenuState menuState){
     bool answer = false;
 

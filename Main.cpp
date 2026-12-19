@@ -91,6 +91,8 @@ Size2D GetCanvasSize(const json memoryJson);
 
     int lastPageIndex = pageIndex;
 
+    vector<Vector2> mousePositions; // for the laser, points get deleted depending on length and deltatime of laser
+
     int latestObjAnimInQueue = 0;
 
     SDL_Texture* previousSlideFrame;
@@ -201,6 +203,8 @@ int main() // Runs once on startup
             }
         }
 
+        if(menuState == MenuState::Viewing) UpdateLaser(editorInput.mousePos, mousePositions);
+
         if(bgColorInterpolateSpeed > -0.5f){ // the interpolate speed is -1 when target == current
             int sameColorsCounter = 0;
             for(int i = 0; i < 3; i++){ // Cycle through the R G and B values of current color
@@ -256,9 +260,10 @@ int main() // Runs once on startup
 
         if(shatterSquares.size() != 0) {
             UpdateShatterSquares(shatterSquares, deltaTime, renderVars);
-            RenderShatterSquares(previousSlideFrame, shatterSquares, renderer);
+            RenderShatterSquares(previousSlideFrame, shatterSquares, renderer, renderVars);
         }
         HandleMenu(renderer, renderVars, menuState, images, SDL_GetTicks());
+        RenderLaser(renderer, mousePositions, renderVars);
         RenderUIButtons(renderer, renderVars, UIElements, fonts);
 
         SDL_RenderPresent(renderer);
