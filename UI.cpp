@@ -115,8 +115,90 @@ void HandleUIElements(RenderVars renderVars, vector<UIElement> &UIElements, Inpu
     }
 }
 
-void UpdateLaser(Vector2 mousePos, vector<Vector2> &mousePositions){
+void UpdateLaser(Vector2 mousePos, vector<Vector2> &mousePositions, vector<Vector2> &laserPositions){
     mousePositions.push_back(mousePos);
+
+    laserPositions = {};
+
+    if(mousePositions.size() > 20){
+        for(size_t i = 0; i < mousePositions.size()-20; i++){
+            mousePositions.erase(mousePositions.begin());
+        }
+    }
+
+    int pointCount = mousePositions.size();
+    if(pointCount < 2) return;
+
+    vector<Vector2> secondDerivs = CalcSecDerivs(mousePositions);
+    for(int seg = 0; seg < pointCount-2; seg++){
+
+        Vector2 diff = mousePositions[seg+1] - mousePositions[seg];
+        float segDist = sqrt(square(diff.x) + square(diff.y));
+        int subCount = Max(1, ceil(segDist));
+
+        for(int sub = 1; sub < subCount+1; sub++){
+            // cout << seg << ", " << sub << endl;
+
+            float progress = static_cast<float>(sub) / subCount;
+            Vector2 interpolated = LaserInterpolate(mousePositions, secondDerivs, seg, progress);
+            laserPositions.push_back(interpolated);
+            // cout << laserPositions.size() << endl;
+        }
+    }
+}
+
+Vector2 LaserInterpolate(vector<Vector2> positions, vector<Vector2> derivatives, int segIndex, float progress){
+
+    Vector2 startPoint = positions[segIndex];
+    Vector2 endPoint = positions[segIndex + 1];
+
+    Vector2 startDerivative = derivatives[segIndex];
+    Vector2 endDerivative = derivatives[segIndex + 1];
+
+    Vector2 constCoefficient = startPoint;
+
+    Vector2 linearCoefficient = endPoint - startPoint- (startDerivative * 2 + endDerivative) / 6.0;
+
+    Vector2 quadraticCoefficient = startDerivative / 2.0;
+
+    Vector2 cubicCoefficient = (endDerivative - startDerivative) / 6.0;
+
+    Vector2 answer = constCoefficient + linearCoefficient * progress + quadraticCoefficient * square(progress) + cubicCoefficient * pow(progress, 3);
+
+    cout << answer.x << ", " << answer.y << endl;
+
+    return(constCoefficient + linearCoefficient * progress + quadraticCoefficient * square(progress) + cubicCoefficient * pow(progress, 3));
+}
+
+vector<Vector2> CalcSecDerivs(vector<Vector2> positions){
+
+    // translated from pseudocode but made very visually appealing I got to say
+
+    vector<float> upperCoefficients;
+    vector<Vector2> modResults;
+    vector<Vector2> secDerivs;
+
+    for(size_t i = 0; i < positions.size(); i++){
+        upperCoefficients.push_back(0);
+        modResults.push_back(Vector2(0, 0)); 
+        secDerivs.push_back(Vector2(0, 0));
+    }
+
+    for(size_t i = 1; i < positions.size()-2; i++){
+
+        Vector2 coordDiff = (positions[i + 1]- positions[i] * 2 + positions[i - 1]) * 6;
+        float denominator = 4 - upperCoefficients[i - 1];
+
+        upperCoefficients[i] = 1.0 / denominator;
+
+        modResults[i] = (coordDiff - modResults[i - 1]) / denominator;
+    }
+
+    for(size_t i = positions.size() -2; i >= 1; i--){
+        secDerivs[i] = modResults[i] - secDerivs[i + 1] * upperCoefficients[i];
+    }
+
+    return secDerivs;
 }
 
 bool ButtonVisibility(UIElement element, MenuState menuState){

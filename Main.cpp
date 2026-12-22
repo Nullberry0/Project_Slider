@@ -44,6 +44,7 @@ bool InitializeRenderer(SDL_Renderer*& renderer, SDL_Window* window);
 void InitializeUIButtons(vector<UIElement> &UIElements);
 void InitializeSlideshow(vector<Slide> &slideshow, json jsonFile, int pageCount);
 
+
 void UpdateRenderVars(RenderVars &renderVars, const Vector2 editingViewportOffset, const MenuState menuState, Vector2 &additionalViewportOffset, float editingViewportSizeModificationPx ,SDL_Window* root);
 
 Size2D GetCanvasSize(const json memoryJson);
@@ -110,6 +111,8 @@ Size2D GetCanvasSize(const json memoryJson);
     ScreenShakeVars screenShakeVars;
 
     int pageCount = GetPageCount(memoryJson);
+
+    vector<Vector2> laserPositions;
 
     float deltaTime = 0;
 
@@ -203,7 +206,8 @@ int main() // Runs once on startup
             }
         }
 
-        if(menuState == MenuState::Viewing) UpdateLaser(editorInput.mousePos, mousePositions);
+        if(menuState == MenuState::Viewing) UpdateLaser(editorInput.mousePos, mousePositions, laserPositions); 
+            if(menuState == MenuState::Editing) mousePositions = {};
 
         if(bgColorInterpolateSpeed > -0.5f){ // the interpolate speed is -1 when target == current
             int sameColorsCounter = 0;
@@ -263,7 +267,7 @@ int main() // Runs once on startup
             RenderShatterSquares(previousSlideFrame, shatterSquares, renderer, renderVars);
         }
         HandleMenu(renderer, renderVars, menuState, images, SDL_GetTicks());
-        RenderLaser(renderer, mousePositions, renderVars);
+        RenderLaser(renderer, laserPositions, renderVars);
         RenderUIButtons(renderer, renderVars, UIElements, fonts);
 
         SDL_RenderPresent(renderer);

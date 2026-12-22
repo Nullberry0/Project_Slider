@@ -21,8 +21,12 @@ void RenderViewRect(SDL_Renderer* renderer, RenderVars renderVars, Color bgColor
 
 void Clamp(int& value, int min, int max);
 float Min(float value1, float value2);
+float Max(float value1, float value2);
+float square(float n);
 
 int GetPageCount(const nlohmann::json jsonFile);
+
+vector<Vector2> CalcSecDerivs(vector<Vector2> positions);
 
 void RenderOutline(SDL_Renderer* renderer, int openPageIndex, vector<Slide> slideshow, RenderVars renderVars);
 void ConvertCanvasToScreen(Size2D &size, Vector2 &pos, const RenderVars renderVars, const bool changeSize);
@@ -44,4 +48,4 @@ void RenderText(SDL_Renderer* renderer, string content, string src, int fontSize
 
 TTF_Font* GetFont(string src, int fontSize, unordered_map<string, unordered_map<int, TTF_Font*>> &fonts);
 
-void RenderLaser(SDL_Renderer* renderer, vector<Vector2> &mousePositions, RenderVars renderVars);
+void RenderLaser(SDL_Renderer* renderer, vector<Vector2> &positions, RenderVars renderVars);

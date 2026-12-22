@@ -107,4 +107,7 @@ void HandleUIElements(RenderVars renderVars, vector<UIElement> &UIElements, Inpu
 
 bool ButtonVisibility(UIElement element, MenuState menuState);
 
-void UpdateLaser(Vector2 mousePos, vector<Vector2> &mousePositions);
+void UpdateLaser(Vector2 mousePos, vector<Vector2> &mousePositions, vector<Vector2> &laserPositions);
+
+Vector2 LaserInterpolate(vector<Vector2> positions, vector<Vector2> derivatives, int segIndex, float progress);
+

@@ -73,6 +73,10 @@ void RenderFile(const vector<Slide> slideshow, int openPageIndex, SDL_Renderer* 
     }
 }
 
+float square(float n){
+    return n*n;
+}
+
 void RenderViewRect(SDL_Renderer* renderer, RenderVars renderVars, Color bgColor) {
 
     Vector2 pos = (renderVars.windowSize - renderVars.viewportSize) /2 + renderVars.appliedViewportOffset;
@@ -124,44 +128,44 @@ void RenderShatterSquares(SDL_Texture* oldSlide, vector<ShatterSquare> shatterSq
     }
 }
 
-void RenderLaser(SDL_Renderer* renderer, vector<Vector2> &mousePositions, RenderVars renderVars){
+void RenderLaser(SDL_Renderer* renderer, vector<Vector2> &positions, RenderVars renderVars){
 
-    SDL_FColor color = {255, 0, 0, 255};
-    vector<SDL_Vertex> vertices;
+    // SDL_FColor color = {255, 0, 0, 255};
+    // vector<SDL_Vertex> vertices;
 
-    float thickness = renderVars.viewportSize.width / 200;
+    // float thickness = renderVars.viewportSize.width / 300;
 
-    if(mousePositions.size() > 60){
-       mousePositions.erase(mousePositions.begin());
+    // for(size_t i = 1; i < positions.size(); i++){
+    //     Vector2 a = positions[i-1];
+    //     Vector2 b = positions[i];
+
+    //     float slopeLen = sqrt((b.x - a.x)*(b.x - a.x) + (b.y - a.y)*(b.y - a.y));
+    //     Vector2 perpVector = Vector2(-(b.y-a.y), b.x-a.x) / slopeLen;
+    //     vertices.insert(vertices.end(), {
+    //         {{a.x + (thickness/2) * perpVector.x, a.y + (thickness/2) * perpVector.y}, color, {0, 0}},  
+    //         {{b.x + (thickness/2) * perpVector.x, b.y + (thickness/2) * perpVector.y}, color, {0, 0}},
+    //         {{a.x - (thickness/2) * perpVector.x, a.y - (thickness/2) * perpVector.y}, color, {0, 0}},
+
+    //         {{b.x + (thickness/2) * perpVector.x, b.y + (thickness/2) * perpVector.y}, color, {0, 0}},  
+    //         {{a.x - (thickness/2) * perpVector.x, a.y - (thickness/2) * perpVector.y}, color, {0, 0}},
+    //         {{b.x - (thickness/2) * perpVector.x, b.y - (thickness/2) * perpVector.y}, color, {0, 0}}
+    //         }
+    //     );
+
+    //     vector<SDL_Vertex> circleVertices = GetCircle(renderer, a, Color(255, 0, 0, 255), thickness/2, false);
+    //     for(size_t j = 0; j < circleVertices.size(); j++){
+    //         vertices.push_back(circleVertices[j]);
+    //     }
+    //     circleVertices = GetCircle(renderer, b, Color(255, 0, 0, 255), thickness/2, false);
+    //     for(size_t j = 0; j < circleVertices.size(); j++){
+    //         vertices.push_back(circleVertices[j]);
+    //     }
+    // SDL_RenderGeometry(renderer, nullptr, vertices.data(), vertices.size(), nullptr, 0);
+    // }
+    
+    for(size_t i = 0; i < positions.size(); i++){
+        GetCircle(renderer, positions[i], Color(255, 0, 0, 0), 5, true);
     }
-
-    for(size_t i = 1; i < mousePositions.size(); i++){
-        Vector2 a = mousePositions[i-1];
-        Vector2 b = mousePositions[i];
-
-        float slopeLen = sqrt((b.x - a.x)*(b.x - a.x) + (b.y - a.y)*(b.y - a.y));
-        Vector2 perpVector = Vector2(-(b.y-a.y), b.x-a.x) / slopeLen;
-        vertices.insert(vertices.end(), {
-            {{a.x + (thickness/2) * perpVector.x, a.y + (thickness/2) * perpVector.y}, color, {0, 0}},  
-            {{b.x + (thickness/2) * perpVector.x, b.y + (thickness/2) * perpVector.y}, color, {0, 0}},
-            {{a.x - (thickness/2) * perpVector.x, a.y - (thickness/2) * perpVector.y}, color, {0, 0}},
-
-            {{b.x + (thickness/2) * perpVector.x, b.y + (thickness/2) * perpVector.y}, color, {0, 0}},  
-            {{a.x - (thickness/2) * perpVector.x, a.y - (thickness/2) * perpVector.y}, color, {0, 0}},
-            {{b.x - (thickness/2) * perpVector.x, b.y - (thickness/2) * perpVector.y}, color, {0, 0}}
-            }
-        );
-
-        vector<SDL_Vertex> circleVertices = GetCircle(renderer, a, Color(255, 0, 0, 255), thickness/2, false);
-        for(size_t j = 0; j < circleVertices.size(); j++){
-            vertices.push_back(circleVertices[j]);
-        }
-        circleVertices = GetCircle(renderer, b, Color(255, 0, 0, 255), thickness/2, false);
-        for(size_t j = 0; j < circleVertices.size(); j++){
-            vertices.push_back(circleVertices[j]);
-        }
-    }
-    SDL_RenderGeometry(renderer, nullptr, vertices.data(), vertices.size(), nullptr, 0);
 }
 
 void RenderUIButtons(SDL_Renderer* renderer, RenderVars renderVars, vector<UIElement> UIElements, unordered_map<string, unordered_map<int, TTF_Font*>> &fonts){
@@ -382,6 +386,11 @@ void Clamp(int& value, int min, int max){
 
 float Min(float value1, float value2){
     if(value1 > value2) return value2;
+    else return value1;
+}
+
+float Max(float value1, float value2){
+    if(value1 < value2) return value2;
     else return value1;
 }
 
