@@ -52,7 +52,7 @@ void HandleUIElements(RenderVars renderVars, vector<UIElement> &UIElements, Inpu
                                                 .basics = ElementBasics{
                                                     .id = 10, // temporary, will need to be real ID
                                                     .pos = Vector2{
-                                                        400, 400
+                                                        400, 400 
                                                     },
                                                     .size = Size2D{
                                                         200, 
@@ -130,7 +130,19 @@ void UpdateLaser(Vector2 mousePos, vector<Vector2> &mousePositions, vector<Vecto
     if(pointCount < 2) return;
 
     vector<Vector2> secondDerivs = CalcSecDerivs(mousePositions);
+
     for(int seg = 0; seg < pointCount-2; seg++){
+
+        Vector2 startPoint = mousePositions[seg];
+        Vector2 endPoint = mousePositions[seg + 1];
+
+        Vector2 startDerivative = secondDerivs[seg];
+        Vector2 endDerivative = secondDerivs[seg + 1];
+
+        Vector2 constCoefficient = startPoint;
+        Vector2 linearCoefficient = endPoint - startPoint- (startDerivative * 2 + endDerivative) / 6.0;
+        Vector2 quadraticCoefficient = startDerivative / 2.0;
+        Vector2 cubicCoefficient = (endDerivative - startDerivative) / 6.0;
 
         Vector2 diff = mousePositions[seg+1] - mousePositions[seg];
         float segDist = sqrt(square(diff.x) + square(diff.y));
@@ -140,32 +152,14 @@ void UpdateLaser(Vector2 mousePos, vector<Vector2> &mousePositions, vector<Vecto
             // cout << seg << ", " << sub << endl;
 
             float progress = static_cast<float>(sub) / subCount;
-            Vector2 interpolated = LaserInterpolate(mousePositions, secondDerivs, seg, progress);
+            Vector2 interpolated = LaserInterpolate(progress, constCoefficient, linearCoefficient, quadraticCoefficient, cubicCoefficient);
             laserPositions.push_back(interpolated);
             // cout << laserPositions.size() << endl;
         }
     }
 }
 
-Vector2 LaserInterpolate(vector<Vector2> positions, vector<Vector2> derivatives, int segIndex, float progress){
-
-    Vector2 startPoint = positions[segIndex];
-    Vector2 endPoint = positions[segIndex + 1];
-
-    Vector2 startDerivative = derivatives[segIndex];
-    Vector2 endDerivative = derivatives[segIndex + 1];
-
-    Vector2 constCoefficient = startPoint;
-
-    Vector2 linearCoefficient = endPoint - startPoint- (startDerivative * 2 + endDerivative) / 6.0;
-
-    Vector2 quadraticCoefficient = startDerivative / 2.0;
-
-    Vector2 cubicCoefficient = (endDerivative - startDerivative) / 6.0;
-
-    Vector2 answer = constCoefficient + linearCoefficient * progress + quadraticCoefficient * square(progress) + cubicCoefficient * pow(progress, 3);
-
-    cout << answer.x << ", " << answer.y << endl;
+Vector2 LaserInterpolate(float progress, Vector2 constCoefficient, Vector2 linearCoefficient, Vector2 quadraticCoefficient, Vector2 cubicCoefficient){
 
     return(constCoefficient + linearCoefficient * progress + quadraticCoefficient * square(progress) + cubicCoefficient * pow(progress, 3));
 }
