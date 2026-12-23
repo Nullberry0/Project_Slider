@@ -89,6 +89,8 @@ Size2D GetCanvasSize(const json memoryJson);
     float objAnimDelayTimer = -999;
 
     int pageIndex = 0;
+    
+    bool enableLaser = false;
 
     int lastPageIndex = pageIndex;
 
@@ -150,6 +152,7 @@ int main() // Runs once on startup
 
     while (running)
     {
+        pageCount = slideshow.size();
         lastPageIndex = pageIndex;
 
         deltaTime = (SDL_GetTicks() - lastTime) / 1000.0f;
@@ -187,6 +190,9 @@ int main() // Runs once on startup
                     latestObjAnimInQueue = 0;
                     Clamp(pageIndex, 0, pageCount -1);
                 }
+                if(event.key.key == SDLK_L){
+                    enableLaser = !enableLaser;
+                }
                 if(event.key.key == SDLK_ESCAPE){
                     if(menuState == MenuState::Viewing || menuState == MenuState::Editing){
                         if(menuState == MenuState::Viewing) slideshow = slideshowCopy;
@@ -206,7 +212,7 @@ int main() // Runs once on startup
             }
         }
 
-        if(menuState == MenuState::Viewing) UpdateLaser(editorInput.mousePos, mousePositions, laserPositions); 
+        if(menuState == MenuState::Viewing && enableLaser) UpdateLaser(editorInput.mousePos, mousePositions, laserPositions); 
             if(menuState == MenuState::Editing) mousePositions = {};
 
         if(bgColorInterpolateSpeed > -0.5f){ // the interpolate speed is -1 when target == current
@@ -267,7 +273,7 @@ int main() // Runs once on startup
             RenderShatterSquares(previousSlideFrame, shatterSquares, renderer, renderVars);
         }
         HandleMenu(renderer, renderVars, menuState, images, SDL_GetTicks());
-        RenderLaser(renderer, laserPositions, renderVars);
+        if(enableLaser) RenderLaser(renderer, laserPositions, renderVars);
         RenderUIButtons(renderer, renderVars, UIElements, fonts);
 
         SDL_RenderPresent(renderer);
@@ -571,6 +577,20 @@ void InitializeUIButtons(vector<UIElement> &UIElements){
             .distBetweenOptions = 20, 
             .text = "Insert",
             .fontSize = 24, 
+        }
+    });
+    UIElements.push_back({
+        Button{
+            .func = ButtonFunc::NewSlide,
+            .group = ButtonGroup::MainEditing,
+            .properties = UIProperties{
+                .anchor = UIAnchor::TopRight,
+                .pixelOffset = Vector2{-50, 50}, 
+                .pixelSize = Size2D{50, 50},  
+                .color = Color{70, 130, 220, 255}
+            },
+            .text = "+",
+            .fontSize = 48,
         }
     });
 }

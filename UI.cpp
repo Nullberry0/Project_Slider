@@ -15,6 +15,37 @@ using std::decay_t;
 using std::cout;
 using std::endl;
 
+void DoButtonFunc(ButtonModifiableValues &vars, ButtonFunc func){
+    if(func == ButtonFunc::InsertRect){
+        vars.slideshow[vars.pageIndex].fileElements.push_back({
+            RectElement{
+                .basics = ElementBasics{
+                    .id = 10, // temporary, will need to be real ID
+                    .pos = Vector2{
+                        400, 400 
+                    },
+                    .size = Size2D{
+                        200, 
+                        200
+                    },
+                    .color = Color{
+                        255, 255, 255, 255
+                    }
+                },
+                .editorState = ElementEditorState{},
+                .roundness = 0
+            }
+        });
+    }
+    if(func == ButtonFunc::StartEditing){
+        vars.menuState = MenuState::Editing;
+    }
+    if(func == ButtonFunc::NewSlide){
+        vars.slideshow.push_back(Slide{});
+        vars.pageIndex++;
+    }
+}
+
 void HandleUIElements(RenderVars renderVars, vector<UIElement> &UIElements, InputState inputState, ButtonModifiableValues &vars){
     for(auto &element: UIElements){
         visit([&](auto &ui) {
@@ -46,27 +77,7 @@ void HandleUIElements(RenderVars renderVars, vector<UIElement> &UIElements, Inpu
                                 }
                                 else option.isBeingPressed = false;
                                 if(inputState.leftMouse == MouseState::Released){
-                                    if(option.func == ButtonFunc::InsertRect){
-                                        vars.slideshow[vars.pageIndex].fileElements.push_back({
-                                            RectElement{
-                                                .basics = ElementBasics{
-                                                    .id = 10, // temporary, will need to be real ID
-                                                    .pos = Vector2{
-                                                        400, 400 
-                                                    },
-                                                    .size = Size2D{
-                                                        200, 
-                                                        200
-                                                    },
-                                                    .color = Color{
-                                                        255, 255, 255, 255
-                                                    }
-                                                },
-                                                .editorState = ElementEditorState{},
-                                                .roundness = 0
-                                            }
-                                        });
-                                    }
+                                    DoButtonFunc(vars, option.func);
                                 }
                             }
                             else{
@@ -92,9 +103,7 @@ void HandleUIElements(RenderVars renderVars, vector<UIElement> &UIElements, Inpu
                     
                     if(inputState.leftMouse == MouseState::Released){
                         if constexpr (is_same_v<decay_t<decltype(ui)>, Button>) { // only compile if, decay_t removes the & so button& becomes button
-                            if(ui.func == ButtonFunc::StartEditing){
-                                vars.menuState = MenuState::Editing;
-                            }
+                            DoButtonFunc(vars, ui.func);
                         }
                         else if constexpr (is_same_v<decay_t<decltype(ui)>, Dropdown>){
                             ui.isOpen = !ui.isOpen;

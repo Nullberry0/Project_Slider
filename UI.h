@@ -21,7 +21,8 @@ enum class MenuState{
 enum class ButtonFunc{
     StartEditing,
     InsertRect,
-    InsertHelloWorldText
+    InsertHelloWorldText,
+    NewSlide
 };
 enum class ButtonGroup{
     StartPage,
@@ -43,7 +44,7 @@ enum class UIAnchor{
 struct ButtonModifiableValues{
     MenuState &menuState;
     vector<Slide> &slideshow;
-    int pageIndex = 0;
+    int &pageIndex;
 };
 
 struct UIProperties {
@@ -108,6 +109,7 @@ void HandleUIElements(RenderVars renderVars, vector<UIElement> &UIElements, Inpu
 bool ButtonVisibility(UIElement element, MenuState menuState);
 
 void UpdateLaser(Vector2 mousePos, vector<Vector2> &mousePositions, vector<Vector2> &laserPositions); 
+void DoButtonFunc(ButtonModifiableValues &vars, ButtonFunc func);
 
 Vector2 LaserInterpolate(float progress, Vector2 constCoefficient, Vector2 linearCoefficient, Vector2 quadraticCoefficient, Vector2 cubicCoefficient);
 

@@ -152,6 +152,8 @@ void RenderLaser(SDL_Renderer* renderer, vector<Vector2> &positions, RenderVars 
             }
         );
 
+        // no real need to draw cirlces as the points are very close together
+
         // vector<SDL_Vertex> circleVertices = GetCircle(renderer, a, Color(255, 0, 0, 255), thickness/2, false);
         // for(size_t j = 0; j < circleVertices.size(); j++){
         //     vertices.push_back(circleVertices[j]);
@@ -410,11 +412,14 @@ void ConvertUIToScreen(UIAnchor anchor, Vector2 pixelOffset, Vector2 relativeSiz
     if(anchor == UIAnchor::Center){
         pos = renderVars.windowSize /2;
     }
-    if(anchor == UIAnchor::TopCenter){
+    else if(anchor == UIAnchor::TopCenter){
         pos = {static_cast<float>(renderVars.windowSize.width /2), 0};
     }
-    if(anchor == UIAnchor::TopLeft){
+    else if(anchor == UIAnchor::TopLeft){
         pos = {0, 0};
+    }
+    else if(anchor == UIAnchor::TopRight){
+        pos = {static_cast<float>(renderVars.windowSize.width), 0};
     }
     else{
         pos = renderVars.windowSize /2; // TEMPORARY
