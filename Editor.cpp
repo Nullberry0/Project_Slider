@@ -57,8 +57,10 @@ void UpdateEditor(vector<Slide> &slideshow, int currentPage, InputState input, R
 
     auto& elements = slideshow[currentPage].fileElements;
 
-    for (auto& fileElement : elements)
+    for (int i = static_cast<int>(elements.size()) - 1; i >= 0; i--)
     {
+        auto &fileElement = elements[i];
+        bool isInBoxFlag = false;
         visit([&](auto& element){
             using type = decay_t<decltype(element)>;
 
@@ -81,6 +83,7 @@ void UpdateEditor(vector<Slide> &slideshow, int currentPage, InputState input, R
 
             }
             if(IsPointInBox(topLeftPos, topLeftPos + size, input.mousePos)){
+                isInBoxFlag = true;
                 if(input.leftMouse == MouseState::Pressed){
                     Vector2 offset = (renderVars.windowSize - renderVars.viewportSize) / 2.0f + renderVars.appliedViewportOffset;
 
@@ -106,8 +109,10 @@ void UpdateEditor(vector<Slide> &slideshow, int currentPage, InputState input, R
 
             }
         }, fileElement);
+        if(isInBoxFlag == true){
+            return;
+        } 
     }
-
 }
 
 float Map(float value, float inputStart, float inputEnd, float outputStart, float outputEnd){
